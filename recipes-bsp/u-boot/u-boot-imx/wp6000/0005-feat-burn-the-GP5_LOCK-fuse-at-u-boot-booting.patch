@@ -1,0 +1,84 @@
+From 4ac02da98659bf3ba43acc4880c34fce2b295bf7 Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Thu, 24 Apr 2025 17:56:19 +0800
+Subject: [PATCH 5/7] feat: burn the GP5_LOCK fuse at u-boot booting
+
+  - Reference NXP BSP lf-6.12.3-1.0.0 commit e3219a5a73445219df605d1492687918d488055c
+---
+ board/phoenixcontact/imx8mp_scm183/Kconfig         |  5 ++++
+ board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c | 31 ++++++++++++++++++++
+ 2 files changed, 36 insertions(+)
+
+diff --git a/board/phoenixcontact/imx8mp_scm183/Kconfig b/board/phoenixcontact/imx8mp_scm183/Kconfig
+index 19aeae6dd7d..01fcc525c37 100755
+--- a/board/phoenixcontact/imx8mp_scm183/Kconfig
++++ b/board/phoenixcontact/imx8mp_scm183/Kconfig
+@@ -12,4 +12,9 @@ config SYS_CONFIG_NAME
+ config IMX_CONFIG
+ 	default "board/phoenixcontact/imx8mp_scm183/imximage-8mp-lpddr4.cfg"
+ 
++config IMX8MP_GP5_LOCK_UPDATE
++	bool "Enable burn GP5_LOCK fuse at boot"
++	help
++	  Select to check the GP5_LOCK fuse and burn it to WP+OP
++
+ endif
+diff --git a/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c b/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c
+index 9b75134b70d..680403baa16 100755
+--- a/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c
++++ b/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c
+@@ -26,6 +26,7 @@
+ #include <usb.h>
+ #include <dwc3-uboot.h>
+ #include <mmc.h>
++#include <fuse.h>
+ #include "../common/pxc_eeprom.h"
+ 
+ DECLARE_GLOBAL_DATA_PTR;
+@@ -414,6 +415,32 @@ int board_typec_get_mode(int index)
+ #endif
+ #endif
+ 
++#if IS_ENABLED(CONFIG_IMX8MP_GP5_LOCK_UPDATE)
++#define GP5_LOCK_WPOP 0x300
++
++static void lock_gp5_fuse(void)
++{
++	u32 val = 0;
++	int ret;
++
++	ret = fuse_sense(0, 1, &val);
++	if (ret) {
++		printf("Sense GP5_LOCK fuse failed\n");
++		return;
++	}
++
++	if ((val & GP5_LOCK_WPOP) != GP5_LOCK_WPOP) {
++		printf("Locking GP5 ");
++		ret = fuse_prog(0, 1, GP5_LOCK_WPOP);
++		if (!ret)
++			printf("done\n");
++		else
++			printf("failed %d\n", ret);
++
++	}
++}
++#endif
++
+ #if CONFIG_IS_ENABLED(NET)
+ int board_phy_config(struct phy_device *phydev)
+ {
+@@ -565,6 +592,10 @@ static void auto_detect_fdt(void)
+ 
+ int board_init(void)
+ {
++#if IS_ENABLED(CONFIG_IMX8MP_GP5_LOCK_UPDATE)
++	lock_gp5_fuse();
++#endif
++
+ #ifdef CONFIG_USB_TCPC
+ 	setup_typec();
+ #endif
+-- 
+2.17.1
+

@@ -1,0 +1,27 @@
+From 393663e2e3f5ccae4b7e20a8c542e7b4fd8a01ab Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Mon, 15 Jul 2024 16:34:38 +0800
+Subject: [PATCH 3/7] fix: disable MMC UHS support to avoid boot fail from SD
+ card
+
+  - Workround for WP6K standard SCB122 A0 board
+---
+ configs/imx8mp_scm183_defconfig | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/configs/imx8mp_scm183_defconfig b/configs/imx8mp_scm183_defconfig
+index 746394a5892..514ceafb2fb 100755
+--- a/configs/imx8mp_scm183_defconfig
++++ b/configs/imx8mp_scm183_defconfig
+@@ -122,7 +122,7 @@ CONFIG_DM_MMC=y
+ CONFIG_SUPPORT_EMMC_RPMB=y
+ CONFIG_SUPPORT_EMMC_BOOT=y
+ CONFIG_MMC_IO_VOLTAGE=y
+-CONFIG_MMC_UHS_SUPPORT=y
++# CONFIG_MMC_UHS_SUPPORT is not set
+ CONFIG_MMC_HS400_ES_SUPPORT=y
+ CONFIG_MMC_HS400_SUPPORT=y
+ CONFIG_FSL_USDHC=y
+-- 
+2.17.1
+

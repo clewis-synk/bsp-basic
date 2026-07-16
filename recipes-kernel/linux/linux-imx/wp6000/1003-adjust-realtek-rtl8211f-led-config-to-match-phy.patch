@@ -1,0 +1,52 @@
+From f7214df0e1ecd62e4b656a619d0b41476f503fa1 Mon Sep 17 00:00:00 2001
+From: George Kelly <gkelly@phoenixcontact.com>
+Date: Tue, 30 Jul 2024 16:11:33 -0400
+Subject: [PATCH 3/3] adjust realtek rtl8211f led config to match phy
+
+---
+ drivers/net/phy/realtek.c | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/phy/realtek.c b/drivers/net/phy/realtek.c
+index 354b367cdf64..5f757479ef66 100644
+--- a/drivers/net/phy/realtek.c
++++ b/drivers/net/phy/realtek.c
+@@ -75,6 +75,9 @@
+ #define RTL_GENERIC_PHYID			0x001cc800
+ #define RTL_8211FVD_PHYID			0x001cc878
+ 
++/* page 0xd04, register 0x10 */
++#define RTL8211F_LCR				0x10
++
+ MODULE_DESCRIPTION("Realtek PHY driver");
+ MODULE_AUTHOR("Johnson Leung");
+ MODULE_LICENSE("GPL");
+@@ -459,7 +462,8 @@ static int rtl821x_suspend(struct phy_device *phydev)
+ static int rtl821x_resume(struct phy_device *phydev)
+ {
+ 	struct rtl821x_priv *priv = phydev->priv;
+-	int ret;
++	struct device *dev = &phydev->mdio.dev;
++	int ret, led_conf;
+ 
+ 	if (!phydev->wol_enabled)
+ 		clk_prepare_enable(priv->clk);
+@@ -468,6 +472,15 @@ static int rtl821x_resume(struct phy_device *phydev)
+ 	if (ret < 0)
+ 		return ret;
+ 
++	ret = of_property_read_u32(dev->of_node, "realtek,led-conf", &led_conf);
++	if (ret < 0)
++		dev_err(dev, "led config not specified or invalid\n");
++	else {
++		ret = phy_write_paged(phydev, 0xd04, RTL8211F_LCR, led_conf);
++		if (ret < 0)
++			dev_err(dev, "led config set failed\n");
++	}
++
+ 	msleep(20);
+ 
+ 	return 0;
+-- 
+2.45.2
+

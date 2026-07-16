@@ -1,0 +1,138 @@
+uuu_version 1.2.39
+
+# Please Replace below items with actually file names
+# @_flash.bin			| boot loader
+# @_Image			| kernel image, arm64 is Image, arm32 it is zImage
+# @_board.dtb			| board dtb file
+# @_initramfs.cpio.gz.uboot	| mfgtool init ramfs
+# @_rootfs.tar.bz2		| rootfs
+# @_uTee.tar			| optee image, put dummy _uTee.tar file here if platform is not MX6/MX7*
+
+# This command will be run when i.MX6/7 i.MX8MM, i.MX8MQ
+SDP: boot -f firmware/imx-boot
+
+# This command will be run when ROM support stream mode
+# i.MX8QXP, i.MX8QM
+SDPS: boot -f firmware/imx-boot
+
+# These commands will be run when use SPL and will be skipped if no spl
+# SDPU will be deprecated. please use SDPV instead of SDPU
+# {
+SDPU: delay 1000
+SDPU: write -f firmware/imx-boot -offset 0x57c00
+SDPU: jump
+# }
+
+# These commands will be run when use SPL and will be skipped if no spl
+# if (SPL support SDPV)
+# {
+SDPV: delay 1000
+SDPV: write -f firmware/imx-boot -skipspl
+SDPV: jump
+# }
+
+# use uboot burn bootloader to eMMC
+# becaue difference chip, offset is difference
+# you can use kernel to do that for specific boards
+#FB: ucmd setenv fastboot_dev mmc
+#FB: ucmd setenv mmcdev ${emmc_dev}
+#FB: flash bootloader _flash.bin
+
+#FB: ucmd if env exists emmc_ack; then ; else setenv emmc_ack 0; fi;
+
+#FB: ucmd setenv emmc_cmd mmc partconf ${emmc_dev} ${emmc_ack} 1 0
+#FB: ucmd if test "${emmc_skip_fb}" != "yes"; then run emmc_cmd; fi
+#FB: ucmd setenv emmc_cmd mmc bootbus ${emmc_dev} 2 2 1;
+#FB: ucmd if test "${emmc_skip_fb}" != "yes"; then run emmc_cmd; fi
+
+FB: ucmd setenv fastboot_buffer ${loadaddr}
+FB: download -f firmware/Image-wp6000.bin
+FB: ucmd setenv fastboot_buffer ${fdt_addr}
+FB: download -f firmware/imx8mp-scm183-mfgtool.dtb
+FB: ucmd setenv fastboot_buffer ${initrd_addr}
+FB: download -f firmware/fsl-image-mfgtool-initramfs-wp6000.cpio.zst.u-boot
+#FB: ucmd setenv bootargs console=${console},${baudrate} earlycon=${earlycon},${baudrate}
+FB: acmd ${kboot} ${loadaddr} ${initrd_addr} ${fdt_addr}
+
+# get mmc dev number from kernel command line
+# Wait for emmc
+FBK: ucmd while [ ! -e /dev/mmcblk*boot0 ]; do sleep 1; echo "wait for /dev/mmcblk*boot* appear"; done;
+
+# serach emmc device number, if your platform have more than two emmc chip, please echo dev number >/tmp/mmcdev
+FBK: ucmd dev=`ls /dev/mmcblk*boot*`; dev=($dev); dev=${dev[0]}; dev=${dev#/dev/mmcblk}; dev=${dev%boot*}; echo $dev > /tmp/mmcdev;
+
+# dd to clear the possible MBR
+FBK: ucmd mmc=`cat /tmp/mmcdev`; dd if=/dev/zero of=/dev/mmcblk${mmc} bs=512 count=1
+
+# create partition
+FBK: ucmd mmc=`cat /tmp/mmcdev`; PARTSTR=$'10M,1536M,0c\n1546M,100M,0c\n1646M,,83\n'; echo "$PARTSTR" | sfdisk --force /dev/mmcblk${mmc}
+FBK: ucmd mmc=`cat /tmp/mmcdev`; dd if=/dev/zero of=/dev/mmcblk${mmc} bs=1k seek=7168 conv=fsync count=16
+FBK: ucmd sync
+
+# Burn uboot
+FBK: ucmd mmc=`cat /tmp/mmcdev`; echo 0 > /sys/block/mmcblk${mmc}boot0/force_ro
+FBK: ucp  files/imx-boot t:/tmp
+FBK: ucmd mmc=`cat /tmp/mmcdev`; dd if=/tmp/imx-boot of=/dev/mmcblk${mmc}boot0
+FBK: ucmd mmc=`cat /tmp/mmcdev`; echo 1 > /sys/block/mmcblk${mmc}boot0/force_ro
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mmc bootpart enable 1 1 /dev/mmcblk${mmc}
+
+# Burn update initramfs
+FBK: ucmd mmc=`cat /tmp/mmcdev`; while [ ! -e /dev/mmcblk${mmc}p1 ]; do sleep 1; done
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mkfs.vfat /dev/mmcblk${mmc}p1
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mkdir -p /mnt/fat
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mount -t vfat /dev/mmcblk${mmc}p1 /mnt/fat
+FBK: ucp  files/swupdate-Image t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6070.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6070r.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6101.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6101r.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6121.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6121r.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6156.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6156r.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6185.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-imx8mp-wp6215.dtb t:/mnt/fat
+FBK: ucp  files/swupdate-image-wp6000.cpio.zst.u-boot t:/mnt/fat
+#FBK: ucp  _uTee.tar t:/tmp/op.tar
+#FBK: ucmd tar -xf /tmp/op.tar -C /mnt/fat
+FBK: ucmd umount /mnt/fat
+
+# Burn kernel
+FBK: ucmd mmc=`cat /tmp/mmcdev`; while [ ! -e /dev/mmcblk${mmc}p2 ]; do sleep 1; done
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mkfs.vfat /dev/mmcblk${mmc}p2
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mkdir -p /mnt/fat
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mount -t vfat /dev/mmcblk${mmc}p2 /mnt/fat
+FBK: ucp  files/Image t:/mnt/fat
+FBK: ucp  files/imx8mp-scm183-scb122.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6070.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6101.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6121.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6156.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6185.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6215.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6070r.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6101r.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6121r.dtb t:/mnt/fat
+FBK: ucp  files/imx8mp-wp6156r.dtb t:/mnt/fat
+#FBK: ucp  _uTee.tar t:/tmp/op.tar
+#FBK: ucmd tar -xf /tmp/op.tar -C /mnt/fat
+FBK: ucmd umount /mnt/fat
+
+# Burn rootfs
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mkfs.ext4 -F -E nodiscard /dev/mmcblk${mmc}p3
+FBK: ucmd mkdir -p /mnt/ext4
+FBK: ucmd mmc=`cat /tmp/mmcdev`; mount -t ext4 /dev/mmcblk${mmc}p3 /mnt/ext4
+FBK: acmd tar -I pzstd -xm -C /mnt/ext4
+FBK: ucp files/imx-image-full-wp6000.rootfs.tar.zst t:-
+FBK: sync
+
+# Backup default setting
+FBK: ucmd mkdir -p /mnt/ext4/opt/cockpit/default_config
+FBK: ucp files/default_list t:/mnt/ext4/opt/cockpit/default_config
+FBK: ucmd while IFS=, read -r MODE TYPE PERM BAK_PATH; do if [ "$TYPE" == "f" ]; then cp -p /mnt/ext4$BAK_PATH /mnt/ext4/opt/cockpit/default_config; else cp -a /mnt/ext4$BAK_PATH /mnt/ext4/opt/cockpit/default_config; fi; done < /mnt/ext4/opt/cockpit/default_config/default_list
+FBK: ucmd sync
+
+FBK: ucmd umount /mnt/ext4
+
+FBK: Done
+

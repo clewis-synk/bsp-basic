@@ -1,0 +1,12 @@
+[Unit]
+Description=Light Sensor & Backlight Control Service
+After=cockpit.service
+
+[Service]
+User=root
+Type=simple
+
+ExecStart=als_bl.sh
+
+[Install]
+WantedBy=getty.target

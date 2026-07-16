@@ -1,0 +1,37 @@
+From 91b615eec724b640e5e14ad8bfe196ebfb616f39 Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Thu, 15 Aug 2024 10:40:18 +0800
+Subject: [PATCH 3/4] feat: revert compositor-drm Met process stuck when do GPU
+ PM test
+
+---
+ libweston/backend-drm/kms.c | 6 ------
+ 1 file changed, 6 deletions(-)
+
+diff --git a/libweston/backend-drm/kms.c b/libweston/backend-drm/kms.c
+index 1316198a..6df9cdec 100644
+--- a/libweston/backend-drm/kms.c
++++ b/libweston/backend-drm/kms.c
+@@ -1474,7 +1474,6 @@ drm_pending_state_apply_atomic(struct drm_pending_state *pending_state,
+ 	uint32_t flags, tear_flag = 0;
+ 	bool may_tear = true;
+ 	int ret = 0;
+-	drm_magic_t magic;
+ 
+ 	if (!req)
+ 		return -1;
+@@ -1594,11 +1593,6 @@ drm_pending_state_apply_atomic(struct drm_pending_state *pending_state,
+ 	if (may_tear)
+ 		tear_flag = DRM_MODE_PAGE_FLIP_ASYNC;
+ 
+-	/*drm master was set by systemd in PM test, try to set the master back.*/
+-	if (!(drmGetMagic(device->drm.fd, &magic) == 0 &&
+-			drmAuthMagic(device->drm.fd, magic) == 0)) {
+-		drmSetMaster(device->drm.fd);
+-	}
+ 	ret = drmModeAtomicCommit(device->drm.fd, req, flags | tear_flag,
+ 				  device);
+ 	drm_debug(b, "[atomic] drmModeAtomicCommit\n");
+-- 
+2.17.1
+

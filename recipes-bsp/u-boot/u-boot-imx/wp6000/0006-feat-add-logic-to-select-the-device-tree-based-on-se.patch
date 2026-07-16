@@ -1,0 +1,267 @@
+From 04202b256658c96ab0fe96bc02e7c7d8a637e2a3 Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Fri, 20 Jun 2025 11:34:08 +0800
+Subject: [PATCH 6/7] feat: add logic to select the device tree based on series
+ name
+
+---
+ board/phoenixcontact/common/pxc_eeprom.c            | 80 ++++++++++---------
+ board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c | 82 ++++++++++++++------
+ 2 files changed, 104 insertions(+), 58 deletions(-)
+
+diff --git a/board/phoenixcontact/common/pxc_eeprom.c b/board/phoenixcontact/common/pxc_eeprom.c
+index f2c81fe1a42..fae11724ff0 100755
+--- a/board/phoenixcontact/common/pxc_eeprom.c
++++ b/board/phoenixcontact/common/pxc_eeprom.c
+@@ -10,8 +10,8 @@
+ #include <dm.h>
+ #endif
+ 
+-#ifndef CONFIG_SYS_I2C_EEPROM_ADDR
+-#define CONFIG_SYS_I2C_EEPROM_ADDR	0x50
++#ifndef CONFIG_SYS_I2C_EEPROM_BASEADDR
++#define CONFIG_SYS_I2C_EEPROM_BASEADDR	0x50
+ #endif
+ 
+ #define CONFIG_SYS_I2C_EEPROM_ADDR_LEN  1
+@@ -29,60 +29,68 @@ static struct udevice *g_dev = NULL;
+ #endif
+ 
+ #ifdef CONFIG_DM_I2C
+-static int pxc_eeprom_init(void)
++static int pxc_eeprom_init(uint8_t addr)
+ {
+-	int i2c_bus = CONFIG_SYS_I2C_EEPROM_BUS;
+-	uint8_t chip = CONFIG_SYS_I2C_EEPROM_ADDR;
+-
+-	struct udevice *bus, *dev;
+ 	int ret;
++	uint8_t chip_addr = addr;
++	struct udevice *bus, *dev;
+ 
+-	if (!g_dev) {
+-		ret = uclass_get_device_by_seq(UCLASS_I2C, i2c_bus, &bus);
+-		if (ret) {
+-			printf("%s: No bus %d\n", __func__, i2c_bus);
+-			return ret;
+-		}
+-
+-		ret = dm_i2c_probe(bus, chip, 0, &dev);
+-		if (ret) {
+-			printf("%s: Can't find device id=0x%x, on bus %d\n",
+-				 __func__, chip, i2c_bus);
+-			return ret;
+-		}
+-
+-		/* Init */
+-		g_dev = dev;
++	ret = uclass_get_device_by_seq(UCLASS_I2C, CONFIG_SYS_I2C_EEPROM_BUS, &bus);
++	if (ret) {
++		printf("%s: No bus %d\n",__func__, CONFIG_SYS_I2C_EEPROM_BUS);
++		return ret;
+ 	}
++
++	ret = dm_i2c_probe(bus, chip_addr, 0, &dev);
++	if (ret) {
++		printf("%s: Can't find device id=0x%x, on bus %d\n",__func__, chip_addr, CONFIG_SYS_I2C_EEPROM_BUS);
++		return ret;
++	}
++
++	/* Init */
++	g_dev = dev;
++
+ 	return 0;
+ }
+ 
+-static int pxc_eeprom_read(uint eeprom_bus, uint offset, uchar *buf, int len)
++static int pxc_eeprom_read(uint offset, uchar *buf, int len)
+ {
+ 	int res;
++	uint8_t slave_addr;
+ 
+-	res = pxc_eeprom_init();
+-	if (res < 0)
++	slave_addr = CONFIG_SYS_I2C_EEPROM_BASEADDR + ((offset & 0x100) >> 8);
++
++	res = pxc_eeprom_init(slave_addr);
++	if (res < 0) {
++		printf("%s: Init EEPROM fail.\n",__func__);
+ 		return res;
++	}
+ 
+-	res = dm_i2c_read(g_dev, offset, buf, len);
++	res = dm_i2c_read(g_dev, (offset & 0xff), buf, len);
+ 
+ 	return res;
+ }
+ #else
+-static int pxc_eeprom_read(uint eeprom_bus, uint offset, uchar *buf, int len)
++static int pxc_eeprom_read(uint offset, uchar *buf, int len)
+ {
+ 	int res;
+-	unsigned int current_i2c_bus = i2c_get_bus_num();
++	uint8_t slave_addr;
++
++	res = i2c_set_bus_num(CONFIG_SYS_I2C_EEPROM_BUS);
++	if (res < 0) {
++		printf("%s: No bus %d\n",__func__, CONFIG_SYS_I2C_EEPROM_BUS);
++		return res;
++	}
+ 
+-	res = i2c_set_bus_num(eeprom_bus);
+-	if (res < 0)
++	res = i2c_probe(CONFIG_SYS_I2C_EEPROM_BASEADDR);
++	if (res < 0) {
++		printf("Could not probe the EEPROM.\n");
+ 		return res;
++	}
+ 
+-	res = i2c_read(CONFIG_SYS_I2C_EEPROM_ADDR, offset,
+-			CONFIG_SYS_I2C_EEPROM_ADDR_LEN, buf, len);
++	slave_addr = CONFIG_SYS_I2C_EEPROM_BASEADDR + ((offset & 0x100) >> 8);
+ 
+-	i2c_set_bus_num(current_i2c_bus);
++	res = i2c_read(slave_addr, (offset & 0xff), CONFIG_SYS_I2C_EEPROM_ADDR_LEN, buf, len);
+ 
+ 	return res;
+ }
+@@ -101,7 +109,7 @@ int eeprom_read_mac_addr(uchar *buf)
+ 
+ 	for (page=0x00,count=0;page<0x30,count<6;page+=0x10,count+=2)
+ 	{
+-		res = pxc_eeprom_read(CONFIG_SYS_I2C_EEPROM_BUS, (offset + page), (buf + count), 2);
++		res = pxc_eeprom_read((offset + page), (buf + count), 2);
+ 		if (res)
+ 			return res;
+ 	}
+@@ -115,5 +123,5 @@ int eeprom_read_mac_addr(uchar *buf)
+  */
+ int eeprom_read_data(uchar *buf, uint offset, int len)
+ {
+-	return pxc_eeprom_read(CONFIG_SYS_I2C_EEPROM_BUS, offset, buf, len);
++	return pxc_eeprom_read(offset, buf, len);
+ }
+diff --git a/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c b/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c
+index 680403baa16..6188a174674 100755
+--- a/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c
++++ b/board/phoenixcontact/imx8mp_scm183/imx8mp_scm183.c
+@@ -481,6 +481,9 @@ static int handle_mac_address(char *env_var)
+ #define PANEL_18		0x7
+ #define PANEL_21		0xe
+ 
++#define WP_RUGGED "RWP"
++#define SERIES_NAME_OFFSET 0x110
++
+ #define BOARD_ID0		IMX_GPIO_NR(1, 26)
+ #define BOARD_ID1		IMX_GPIO_NR(1, 27)
+ #define PANEL_SEL0_PAD IMX_GPIO_NR(2, 3)
+@@ -502,14 +505,16 @@ static iomux_v3_cfg_t const panel_sel_pads[] = {
+ 	MX8MP_PAD_SD1_DATA6__GPIO2_IO08 | MUX_PAD_CTRL(NO_PAD_CTRL),
+ };
+ 
+-static void auto_detect_fdt(void)
++static int auto_detect_fdt(void)
+ {
+ 	int psel_0 = 0, psel_1 = 0, psel_2 = 0, psel_3 = 0;
+ 	int panel_size = 0;
++	unsigned char series_name[16];
++	int err = 0;
+ 
+ 	imx_iomux_v3_setup_multiple_pads(board_id_pads, ARRAY_SIZE(board_id_pads));
+ 	imx_iomux_v3_setup_multiple_pads(panel_sel_pads, ARRAY_SIZE(panel_sel_pads));
+-	
++
+ 	gpio_request(BOARD_ID0, "board_id0");
+ 	gpio_request(BOARD_ID1, "board_id1");
+ 
+@@ -533,27 +538,58 @@ static void auto_detect_fdt(void)
+ 	psel_2 = gpio_get_value(PANEL_SEL2_PAD);
+ 	psel_3 = gpio_get_value(PANEL_SEL3_PAD);
+ 
++	err = eeprom_read_data(series_name, SERIES_NAME_OFFSET, 16);
++	if (err) {
++		printf("Can't read series name from EEPROM!\n");
++		return err;
++	}
++
+ 	panel_size = panel_size | (psel_0 << 0) | (psel_1 << 1) | (psel_2 << 2) | (psel_3 << 3);
+-	if (gpio_get_value(BOARD_ID0) && gpio_get_value(BOARD_ID1)) {
+-		switch (panel_size) {
+-			case PANEL_7:
+-				env_set("fdtfile", "imx8mp-wp6070r.dtb");
+-				env_set("update_fdt_file", "swupdate-imx8mp-wp6070r.dtb");
+-				break;
+-			case PANEL_10:
+-				env_set("fdtfile", "imx8mp-wp6101r.dtb");
+-				env_set("update_fdt_file", "swupdate-imx8mp-wp6101r.dtb");
+-				break;
+-			case PANEL_12:
+-				env_set("fdtfile", "imx8mp-wp6121r.dtb");
+-				env_set("update_fdt_file", "swupdate-imx8mp-wp6121r.dtb");
+-				break;
+-			case PANEL_15:
+-				env_set("fdtfile", "imx8mp-wp6156r.dtb");
+-				env_set("update_fdt_file", "swupdate-imx8mp-wp6156r.dtb");
+-				break;
+-			default:
+-				printf("%s: Can't detect panel size\n", __func__);
++
++	if (!strcmp(series_name,WP_RUGGED)) {
++		if (gpio_get_value(BOARD_ID0) && gpio_get_value(BOARD_ID1)) {
++			switch (panel_size) {
++				case PANEL_7:
++					env_set("fdtfile", "imx8mp-wp6070r.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6070r.dtb");
++					break;
++				case PANEL_10:
++					env_set("fdtfile", "imx8mp-wp6101r.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6101r.dtb");
++					break;
++				case PANEL_12:
++					env_set("fdtfile", "imx8mp-wp6121r.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6121r.dtb");
++					break;
++				case PANEL_15:
++					env_set("fdtfile", "imx8mp-wp6156r.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6156r.dtb");
++					break;
++				default:
++					printf("%s: Can't detect panel size\n", __func__);
++			}
++		}
++		else {
++			switch (panel_size) {
++				case PANEL_7:
++					env_set("fdtfile", "imx8mp-wp6070r-4g.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6070r-4g.dtb");
++					break;
++				case PANEL_10:
++					env_set("fdtfile", "imx8mp-wp6101r-4g.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6101r-4g.dtb");
++					break;
++				case PANEL_12:
++					env_set("fdtfile", "imx8mp-wp6121r-4g.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6121r-4g.dtb");
++					break;
++				case PANEL_15:
++					env_set("fdtfile", "imx8mp-wp6156r-4g.dtb");
++					env_set("update_fdt_file", "swupdate-imx8mp-wp6156r-4g.dtb");
++					break;
++				default:
++					printf("%s: Can't detect panel size\n", __func__);
++			}
+ 		}
+ 	}
+ 	else {
+@@ -586,6 +622,8 @@ static void auto_detect_fdt(void)
+ 				printf("%s: Can't detect panel size\n", __func__);
+ 		}
+ 	}
++
++	return 0;
+ }
+ 
+ #define NO_MAC_ADDR             "No MAC address found from EEPROM for %s\n"
+-- 
+2.17.1
+

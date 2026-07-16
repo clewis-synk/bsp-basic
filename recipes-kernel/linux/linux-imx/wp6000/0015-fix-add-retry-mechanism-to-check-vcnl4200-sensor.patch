@@ -1,0 +1,40 @@
+From d8723946304e1d034ce080141cd5435eb6dcbbed Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Tue, 27 May 2025 14:02:14 +0800
+Subject: [PATCH 15/15] fix: add retry mechanism to check vcnl4200 sensor
+
+---
+ drivers/iio/light/vcnl4000.c | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/iio/light/vcnl4000.c b/drivers/iio/light/vcnl4000.c
+index 3cfb96b29161..318ec9f93a16 100644
+--- a/drivers/iio/light/vcnl4000.c
++++ b/drivers/iio/light/vcnl4000.c
+@@ -346,11 +346,21 @@ static int vcnl4200_set_power_state(struct vcnl4000_data *data, bool on)
+ 
+ static int vcnl4200_init(struct vcnl4000_data *data)
+ {
++	int tries = 5;
+ 	int ret, id;
+ 
+-	ret = i2c_smbus_read_word_data(data->client, VCNL4200_DEV_ID);
+-	if (ret < 0)
++	while (tries--) {
++		ret = i2c_smbus_read_word_data(data->client, VCNL4200_DEV_ID);
++		if (ret < 0)
++			printk("%s retry to read vcnl4200, ret:%d...\n",__func__, ret);
++		else
++			break;
++	}
++
++	if (tries < 0) {
++		dev_err(&data->client->dev,"vcnl4200 no ack\n");
+ 		return ret;
++	}
+ 
+ 	id = ret & 0xff;
+ 
+-- 
+2.17.1
+

@@ -1,0 +1,32 @@
+From 135cd322136b158b168b7fa679e7fe9e3a46b76c Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Fri, 2 Aug 2024 13:35:57 +0800
+Subject: [PATCH 1/4] feat: on/off screensaver when weston into idle or wake
+
+---
+ libweston/compositor.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/libweston/compositor.c b/libweston/compositor.c
+index ea889cf0..29e7ce04 100644
+--- a/libweston/compositor.c
++++ b/libweston/compositor.c
+@@ -6085,6 +6085,7 @@ weston_compositor_wake(struct weston_compositor *compositor)
+ 	case WESTON_COMPOSITOR_SLEEPING:
+ 	case WESTON_COMPOSITOR_IDLE:
+ 	case WESTON_COMPOSITOR_OFFSCREEN:
++		system("ps -Cscreensaver -o pid= | xargs kill -9");
+ 		weston_compositor_dpms(compositor, WESTON_DPMS_ON);
+ 		wl_signal_emit(&compositor->wake_signal, compositor);
+ 		/* fall through */
+@@ -6164,6 +6165,7 @@ idle_handler(void *data)
+ 	compositor->state = WESTON_COMPOSITOR_IDLE;
+ 	wl_signal_emit(&compositor->idle_signal, compositor);
+ 
++	system("screensaver &");
+ 	return 1;
+ }
+ 
+-- 
+2.17.1
+
