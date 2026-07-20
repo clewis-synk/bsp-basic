@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright 2019 NXP
+ */
+
+#include "imx8mp-scm183-scb122.dts"
+#include "imx8mp-scm183-g070ace.dtsi"
