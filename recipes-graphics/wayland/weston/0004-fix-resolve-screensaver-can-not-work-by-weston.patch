@@ -1,0 +1,25 @@
+From 43ba06e0f844b6f2de88e79e6b4a2692d805405c Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Tue, 27 Aug 2024 17:28:12 +0800
+Subject: [PATCH 4/4] fix: resolve screensaver can not work by weston
+
+---
+ libweston/compositor.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libweston/compositor.c b/libweston/compositor.c
+index 29e7ce04..edb9f832 100644
+--- a/libweston/compositor.c
++++ b/libweston/compositor.c
+@@ -6165,7 +6165,7 @@ idle_handler(void *data)
+ 	compositor->state = WESTON_COMPOSITOR_IDLE;
+ 	wl_signal_emit(&compositor->idle_signal, compositor);
+ 
+-	system("screensaver &");
++	system("unset WAYLAND_DISPLAY && screensaver &");
+ 	return 1;
+ }
+ 
+-- 
+2.17.1
+

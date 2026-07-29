@@ -1,0 +1,68 @@
+From 30eccb9fe2d5da3ba31abfc98c10e46acc57f045 Mon Sep 17 00:00:00 2001
+From: claire <clewis@sukup.com>
+Date: Wed, 29 Jul 2026 12:45:14 +0000
+Subject: [PATCH] fix: hardcode fallback memory
+
+---
+ arch/arm/mach-imx/imx8m/soc.c      | 13 +++++++++++++
+ arch/arm/mach-imx/spl_imx_romapi.c |  4 ++++
+ drivers/crypto/fsl/sec.c           |  4 ++++
+ 3 files changed, 21 insertions(+)
+
+diff --git a/arch/arm/mach-imx/imx8m/soc.c b/arch/arm/mach-imx/imx8m/soc.c
+index e6a7673620c..1f967bc0204 100644
+--- a/arch/arm/mach-imx/imx8m/soc.c
++++ b/arch/arm/mach-imx/imx8m/soc.c
+@@ -45,6 +45,19 @@
+ #include <dt-bindings/power/imx8mp-power.h>
+ #include <nand.h>
+ 
++#ifndef PHYS_SDRAM
++#define PHYS_SDRAM 0x40000000
++#endif
++#ifndef PHYS_SDRAM_1
++#define PHYS_SDRAM_1 0x40000000
++#endif
++#ifndef CFG_SYS_SDRAM_BASE
++#define CFG_SYS_SDRAM_BASE 0x40000000
++#endif
++#ifndef PHYS_SDRAM_SIZE
++#define PHYS_SDRAM_SIZE 0x80000000
++#endif
++
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+ #if IS_ENABLED(CONFIG_IMX_HAB) || IS_ENABLED(CONFIG_AVB_ATX) || IS_ENABLED(CONFIG_IMX_TRUSTY_OS)
+diff --git a/arch/arm/mach-imx/spl_imx_romapi.c b/arch/arm/mach-imx/spl_imx_romapi.c
+index c6f27adf8a7..be1b2273637 100644
+--- a/arch/arm/mach-imx/spl_imx_romapi.c
++++ b/arch/arm/mach-imx/spl_imx_romapi.c
+@@ -14,6 +14,10 @@
+ #include <asm/cache.h>
+ #include <malloc.h>
+ 
++#ifndef CONFIG_SYS_MMCSD_RAW_MODE_U_NOOT_SECTOR
++#define CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR 0X300
++#endif
++
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+ u32 rom_dev_page_size;
+diff --git a/drivers/crypto/fsl/sec.c b/drivers/crypto/fsl/sec.c
+index e9c39ddcfd9..0aa0a7fe84c 100644
+--- a/drivers/crypto/fsl/sec.c
++++ b/drivers/crypto/fsl/sec.c
+@@ -10,6 +10,10 @@
+ #include <fsl_sec.h>
+ #endif
+ 
++#ifndef CFG_SYS_FSL_SEC_ADDR
++#define CFG_SYS_FSL_SEC_ADDR 0X31400000
++#endif
++
+ /*
+  * update crypto node properties to a specified revision of the SEC
+  * called with sec_rev == 0 if not on an E processor
+-- 
+2.53.0
+

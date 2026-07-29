@@ -1,0 +1,12 @@
+[Unit]
+Description=Proximity Wakeup Service
+After=weston.service
+
+[Service]
+User=root
+Type=simple
+
+ExecStart=proximity_wakeup.sh
+
+[Install]
+WantedBy=getty.target

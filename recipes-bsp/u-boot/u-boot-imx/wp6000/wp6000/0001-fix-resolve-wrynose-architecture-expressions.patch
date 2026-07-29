@@ -1,0 +1,116 @@
+From a87917f6dc3fa0d2653088c7760394f4c437ef15 Mon Sep 17 00:00:00 2001
+From: claire <clewis@sukup.com>
+Date: Wed, 29 Jul 2026 13:40:24 +0000
+Subject: [PATCH] fix: resolve wrynose architecture expressions
+
+---
+ arch/arm/cpu/armv8/Makefile     |   3 +
+ arch/arm/lib/crt0_64.S          |  14 +++
+ arch/arm/mach-imx/imx8m/Kconfig |  20 +++
+ arch/arm/mach-imx/imx_bootaux.c |  13 ++
+ include/configs/imx8mp_scm183.h | 209 ++++++++++++++++++++++++++++++++
+ 5 files changed, 259 insertions(+)
+ create mode 100755 include/configs/imx8mp_scm183.h
+
+diff --git a/arch/arm/cpu/armv8/Makefile b/arch/arm/cpu/armv8/Makefile
+index dd0191a12fa..8cc0f7f92ae 100644
+--- a/arch/arm/cpu/armv8/Makefile
++++ b/arch/arm/cpu/armv8/Makefile
+@@ -48,3 +48,6 @@ obj-$(CONFIG_ARMV8_CE_SHA1) += sha1_ce_glue.o sha1_ce_core.o
+ obj-$(CONFIG_ARMV8_CE_SHA256) += sha256_ce_glue.o sha256_ce_core.o
+ 
+ obj-$(CONFIG_SYSINFO_SMBIOS) += sysinfo.o
++
++AFLAGS_REMOVE_sha1_ce_core.o   := -mgeneral-regs-only
++AFLAGS_REMOVE_sha256_ce_core.o := -mgeneral-regs-only
+diff --git a/arch/arm/lib/crt0_64.S b/arch/arm/lib/crt0_64.S
+index 3e7627aa389..c4a1e67e3d9 100644
+--- a/arch/arm/lib/crt0_64.S
++++ b/arch/arm/lib/crt0_64.S
+@@ -15,6 +15,20 @@
+ #include <linux/linkage.h>
+ #include <system-constants.h>
+ 
++#ifndef CONFIG_HAS_CUSTOM_SYS_INIT_SP_ADDR
++#define CONFIG_HAS_CUSTOM_SYS_INIT_SP_ADDR 1
++#define CONFIG_CUSTOM_SYS_INIT_SP_ADDR 0X910000
++#endif
++
++#ifndef CFG_SYS_INIT_RAM_ADDR
++#define CFG_SYS_INIT_RAM_ADDR 0X00900000
++#define CFG_SYS_INIT_RAM_SIZE 0X00020000
++#endif
++
++#ifndef CFG_SYS_SDRAM_BASE
++#define CFG_SYS_SDRAM_BASE 0x40000000
++#endif
++
+ /*
+  * This file handles the target-independent stages of the U-Boot
+  * start-up where a C runtime environment is needed. Its entry point
+diff --git a/arch/arm/mach-imx/imx8m/Kconfig b/arch/arm/mach-imx/imx8m/Kconfig
+index 5d86ee22d12..7d5eb31c036 100644
+--- a/arch/arm/mach-imx/imx8m/Kconfig
++++ b/arch/arm/mach-imx/imx8m/Kconfig
+@@ -44,6 +44,7 @@ config SYS_HAS_ARMV8_SECURE_BASE
+ 
+ config IMX8M_OPTEE_LOAD_ADDR
+ 	hex "Load address of OPTEE image"
++	default 0x56000000
+ 	default 0xbe000000 if IMX8MM
+ 	default 0xbe000000 if IMX8MN
+ 	default 0x56000000 if IMX8MP
+@@ -83,6 +84,13 @@ choice
+ 	prompt "NXP i.MX8M board select"
+ 	optional
+ 
++config TARGET_IMX8MP_SCM183
++	bool "Support SCM183 / WP6000 Board"
++	select IMX8MP
++	select ARMV8_MULTIENTRY
++	imply PHYS_SDRAM_SIZE
++	imply CFG_SYS_SDRAM_BASE
++
+ config TARGET_IMX8MQ_CM
+ 	bool "Ronetix iMX8MQ-CM SoM"
+ 	select IMX8MQ
+@@ -608,3 +616,15 @@ source "board/toradex/verdin-imx8mm/Kconfig"
+ source "board/toradex/verdin-imx8mp/Kconfig"
+ 
+ endif
++
++if TARGET_IMX8MP_SCM183
++
++config SYS_BOARD
++	default "imx8mp_scm183"
++
++config SYS_VENDOR
++	default "freescale"
++
++config SYS_CONFIG_NAME
++	default "imx8mp_scm183"
++endif
+diff --git a/arch/arm/mach-imx/imx_bootaux.c b/arch/arm/mach-imx/imx_bootaux.c
+index 6a78f0a0a70..9e243a76cba 100644
+--- a/arch/arm/mach-imx/imx_bootaux.c
++++ b/arch/arm/mach-imx/imx_bootaux.c
+@@ -18,6 +18,19 @@
+ #include <linux/string.h>
+ #include <cpu_func.h>
+ 
++#ifndef SRC_BASE_ADDR
++#define SRC_BASE_ADDR SRC_BASE_REG
++#endif
++#ifndef SRC_M4_REG_OFFSET
++#define SRC_M4_REG_OFFSET 0x008
++#endif
++#ifndef SRC_M4C_NON_SCLR_RST_MASK
++#define SRC_M4C_NON_SCLR_RST_MASK SRC_SCR_M4C_NON_SCLR_RST_MASK
++#endif
++#ifndef SRC_M4_ENABLE_MASK
++#define SRC_M4_ENABLE_MASK SRC_SCR_M4_ENABLE_MASK
++#endif
++
+ #ifndef CONFIG_IMX8
+ /* Just to avoid build error */
+ #if IS_ENABLED(CONFIG_IMX8M)

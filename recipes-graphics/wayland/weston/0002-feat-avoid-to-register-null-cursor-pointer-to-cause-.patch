@@ -1,0 +1,26 @@
+From 871aaabb79b57786f6268d6e7639ee674320ddb6 Mon Sep 17 00:00:00 2001
+From: "ktim.chen" <ktim.chen@phoenixcontact.com>
+Date: Fri, 2 Aug 2024 13:48:21 +0800
+Subject: [PATCH 2/4] feat: avoid to register null cursor pointer to cause
+ weston crash
+
+---
+ libweston/input.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/libweston/input.c b/libweston/input.c
+index 3faa6be4..3b12fe40 100644
+--- a/libweston/input.c
++++ b/libweston/input.c
+@@ -3508,6 +3508,8 @@ pointer_cursor_surface_committed(struct weston_surface *es,
+ 
+ 	if (es->width == 0)
+ 		return;
++	if (!pointer)
++		return;
+ 
+ 	assert(es == pointer->sprite->surface);
+ 
+-- 
+2.17.1
+

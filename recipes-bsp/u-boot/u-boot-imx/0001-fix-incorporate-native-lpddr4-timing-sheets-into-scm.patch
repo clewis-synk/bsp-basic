@@ -1,0 +1,22 @@
+From 3e4e5951d4d64f7bf47b4667dd7bf43fb193ae62 Mon Sep 17 00:00:00 2001
+From: claire <clewis@sukup.com>
+Date: Wed, 29 Jul 2026 10:13:56 -0500
+Subject: [PATCH] fix: incorporate native lpddr4 timing sheets into scm183
+ target
+
+---
+ arch/arm/mach-imx/imx8m/Kconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm/mach-imx/imx8m/Kconfig b/arch/arm/mach-imx/imx8m/Kconfig
+index 7d5eb31c036..a0713f24060 100644
+--- a/arch/arm/mach-imx/imx8m/Kconfig
++++ b/arch/arm/mach-imx/imx8m/Kconfig
+@@ -88,6 +88,7 @@ config TARGET_IMX8MP_SCM183
+ 	bool "Support SCM183 / WP6000 Board"
+ 	select IMX8MP
+ 	select ARMV8_MULTIENTRY
++	select IMX8MP_LPDDR4_EVK
+ 	imply PHYS_SDRAM_SIZE
+ 	imply CFG_SYS_SDRAM_BASE
+ 
