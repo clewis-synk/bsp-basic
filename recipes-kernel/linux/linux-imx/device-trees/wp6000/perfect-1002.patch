@@ -1,0 +1,321 @@
+diff --git a/drivers/gpu/drm/panel/panel-simple.c b/drivers/gpu/drm/panel/panel-simple.c
+index d1651e875fec..016a7a5de15c 100644
+--- a/drivers/gpu/drm/panel/panel-simple.c
++++ b/drivers/gpu/drm/panel/panel-simple.c
+@@ -1087,6 +1087,36 @@ static const struct panel_desc auo_g101evn010 = {
+ 	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+ };
+ 
++static const struct display_timing auo_g101ean02_timing = {
++	.pixelclock = { 60400000, 71100000, 74700000 },
++	.hactive = { 1280, 1280, 1280 },
++	.hfront_porch = { 41, 80, 100 },
++	.hback_porch = { 40, 79, 99 },
++	.hsync_len = { 1, 1, 1 },
++	.vactive = { 800, 800, 800 },
++	.vfront_porch = { 5, 11, 14 },
++	.vback_porch = { 4, 11, 14 },
++	.vsync_len = { 1, 1, 1 },
++	.flags = DISPLAY_FLAGS_DE_HIGH,
++};
++
++static const struct panel_desc auo_g101ean02 = {
++	.timings = &auo_g101ean02_timing,
++	.num_timings = 1,
++	.bpc = 8,
++	.size = {
++		.width = 217,
++		.height = 135,
++	},
++	.delay = {
++		.enable = 200,
++		.disable = 200,
++	},
++	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
++	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
++	.connector_type = DRM_MODE_CONNECTOR_LVDS,
++};
++
+ static const struct drm_display_mode auo_g104sn02_mode = {
+ 	.clock = 40000,
+ 	.hdisplay = 800,
+@@ -1265,12 +1295,13 @@ static const struct panel_desc auo_g185han01 = {
+ 		.height = 230,
+ 	},
+ 	.delay = {
+-		.prepare = 50,
+-		.enable = 200,
+-		.disable = 110,
++		.prepare = 30,  //prepare value+10
++		.enable = 520,
++		.disable = 150,
+ 		.unprepare = 1000,
+ 	},
+ 	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
++	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
+ 	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+ };
+ 
+@@ -2583,38 +2614,6 @@ static const struct panel_desc innolux_at070tn92 = {
+ 	.bus_format = MEDIA_BUS_FMT_RGB888_1X24,
+ };
+ 
+-static const struct display_timing innolux_g070ace_l01_timing = {
+-	.pixelclock = { 25200000, 35000000, 35700000 },
+-	.hactive = { 800, 800, 800 },
+-	.hfront_porch = { 30, 32, 87 },
+-	.hback_porch = { 30, 32, 87 },
+-	.hsync_len = { 1, 1, 1 },
+-	.vactive = { 480, 480, 480 },
+-	.vfront_porch = { 3, 3, 3 },
+-	.vback_porch = { 13, 13, 13 },
+-	.vsync_len = { 1, 1, 4 },
+-	.flags = DISPLAY_FLAGS_DE_HIGH,
+-};
+-
+-static const struct panel_desc innolux_g070ace_l01 = {
+-	.timings = &innolux_g070ace_l01_timing,
+-	.num_timings = 1,
+-	.bpc = 8,
+-	.size = {
+-		.width = 152,
+-		.height = 91,
+-	},
+-	.delay = {
+-		.prepare = 10,
+-		.enable = 50,
+-		.disable = 50,
+-		.unprepare = 500,
+-	},
+-	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
+-	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
+-	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+-};
+-
+ static const struct display_timing innolux_g070y2_l01_timing = {
+ 	.pixelclock = { 28000000, 29500000, 32000000 },
+ 	.hactive = { 800, 800, 800 },
+@@ -2704,16 +2703,48 @@ static const struct panel_desc innolux_g070y2_t02 = {
+ 	.connector_type = DRM_MODE_CONNECTOR_DPI,
+ };
+ 
++static const struct display_timing innolux_g070ace_l01_timing = {
++	.pixelclock = { 28000000, 29500000, 32000000 },
++	.hactive = { 800, 800, 800 },
++	.hfront_porch = { 61, 91, 141 },
++	.hback_porch = { 60, 90, 140 },
++	.hsync_len = { 12, 12, 12 },
++	.vactive = { 480, 480, 480 },
++	.vfront_porch = { 4, 9, 30 },
++	.vback_porch = { 4, 8, 28 },
++	.vsync_len = { 2, 2, 2 },
++	.flags = DISPLAY_FLAGS_DE_HIGH,
++};
++
++static const struct panel_desc innolux_g070ace_l01 = {
++	.timings = &innolux_g070ace_l01_timing,
++	.num_timings = 1,
++	.bpc = 8,
++	.size = {
++		.width = 152,
++		.height = 91,
++	},
++	.delay = {
++		.prepare = 45,  //prepare +10
++		.enable = 500,
++		.disable = 320,
++		.unprepare = 500,
++	},
++	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
++	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
++	.connector_type = DRM_MODE_CONNECTOR_LVDS,
++};
++
+ static const struct display_timing innolux_g101ice_l01_timing = {
+ 	.pixelclock = { 60400000, 71100000, 74700000 },
+ 	.hactive = { 1280, 1280, 1280 },
+-	.hfront_porch = { 30, 60, 70 },
+-	.hback_porch = { 30, 60, 70 },
+-	.hsync_len = { 22, 40, 60 },
++	.hfront_porch = { 41, 80, 100 },
++	.hback_porch = { 40, 79, 99 },
++	.hsync_len = { 1, 1, 1 },
+ 	.vactive = { 800, 800, 800 },
+-	.vfront_porch = { 3, 8, 14 },
+-	.vback_porch = { 3, 8, 14 },
+-	.vsync_len = { 4, 7, 12 },
++	.vfront_porch = { 5, 11, 14 },
++	.vback_porch = { 4, 11, 14 },
++	.vsync_len = { 1, 1, 1 },
+ 	.flags = DISPLAY_FLAGS_DE_HIGH,
+ };
+ 
+@@ -2726,8 +2757,106 @@ static const struct panel_desc innolux_g101ice_l01 = {
+ 		.height = 135,
+ 	},
+ 	.delay = {
+-		.enable = 200,
++		.prepare = 45,  //prepare +10
++		.enable = 500,
++		.disable = 320,
++		.unprepare = 500,
++	},
++	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
++	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
++	.connector_type = DRM_MODE_CONNECTOR_LVDS,
++};
++
++static const struct display_timing innolux_g121ice_l02_timing = {
++	.pixelclock = { 66100000, 71000000, 74700000 },
++	.hactive = { 1280, 1280, 1280 },
++	.hfront_porch = { 40, 80, 110 },
++	.hback_porch = { 39, 79, 109 },
++	.hsync_len = { 1, 1, 1 },
++	.vactive = { 800, 800, 800 },
++	.vfront_porch = { 5, 11, 15 },
++	.vback_porch = { 4, 11, 14 },
++	.vsync_len = { 1, 1, 1 },
++	.flags = DISPLAY_FLAGS_DE_HIGH,
++};
++
++static const struct panel_desc innolux_g121ice_l02 = {
++	.timings = &innolux_g121ice_l02_timing,
++	.num_timings = 1,
++	.bpc = 8,
++	.size = {
++		.width = 261,
++		.height = 163,
++	},
++	.delay = {
++		.prepare = 30,  //prepare +10
++		.enable = 520,
++		.disable = 450,
++		.unprepare = 500,
++	},
++	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
++	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
++	.connector_type = DRM_MODE_CONNECTOR_LVDS,
++};
++
++static const struct display_timing innolux_g156hce_l01_timing = {
++	.pixelclock = { 148500000, 148500000, 148500000 },
++	.hactive = { 1920, 1920, 1920 },
++	.hfront_porch = { 130, 130, 130 },
++	.hback_porch = { 130, 130, 130 },
++	.hsync_len = { 20, 20, 20 },
++	.vactive = { 1080, 1080, 1080 },
++	.vfront_porch = { 20, 20, 20 },
++	.vback_porch = { 20, 20, 20 },
++	.vsync_len = { 5, 5, 5 },
++	.flags = DISPLAY_FLAGS_DE_HIGH,
++};
++
++static const struct panel_desc innolux_g156hce_l01 = {
++	.timings = &innolux_g156hce_l01_timing,
++	.num_timings = 1,
++	.bpc = 8,
++	.size = {
++		.width = 344,
++		.height = 193,
++	},
++	.delay = {
++		.prepare = 1,  //prepare +10
++		.enable = 450,
++		.disable = 200,
++		.unprepare = 10,
++	},
++	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
++	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
++	.connector_type = DRM_MODE_CONNECTOR_LVDS,
++};
++
++static const struct display_timing innolux_g215hcj_l01_timing = {
++	.pixelclock = { 115000000, 148500000, 195960000 },
++	.hactive = { 1920, 1920, 1920 },
++	.hfront_porch = { 90, 140, 190 },
++	.hback_porch = { 89, 139, 189 },
++	.hsync_len = { 1, 1, 1 },
++	.vactive = { 1080, 1080, 1080 },
++	.vfront_porch = { 15, 22, 85 },
++	.vback_porch = { 14, 22, 85 },
++	.vsync_len = { 1, 1, 1 },
++	.flags = DISPLAY_FLAGS_DE_HIGH,
++};
++
++static const struct panel_desc innolux_g215hcj_l01 = {
++	.timings = &innolux_g215hcj_l01_timing,
++	.num_timings = 1,
++	.bpc = 8,
++	.size = {
++		.width = 476,
++		.height = 268,
++	},
++	.delay = {
++		.prepare = 30,  //prepare +10
++		.enable = 520,
+ 		.disable = 200,
++		.unprepare = 500,
+ 	},
+ 	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
+ 	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
+@@ -2811,37 +2811,6 @@ static const struct panel_desc innolux_g121xce_l01 = {
+ 	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+ };
+ 
+-static const struct display_timing innolux_g156hce_l01_timings = {
+-	.pixelclock = { 120000000, 141860000, 150000000 },
+-	.hactive = { 1920, 1920, 1920 },
+-	.hfront_porch = { 80, 90, 100 },
+-	.hback_porch = { 80, 90, 100 },
+-	.hsync_len = { 20, 30, 30 },
+-	.vactive = { 1080, 1080, 1080 },
+-	.vfront_porch = { 3, 10, 20 },
+-	.vback_porch = { 3, 10, 20 },
+-	.vsync_len = { 4, 10, 10 },
+-};
+-
+-static const struct panel_desc innolux_g156hce_l01 = {
+-	.timings = &innolux_g156hce_l01_timings,
+-	.num_timings = 1,
+-	.bpc = 8,
+-	.size = {
+-		.width = 344,
+-		.height = 194,
+-	},
+-	.delay = {
+-		.prepare = 1,		/* T1+T2 */
+-		.enable = 450,		/* T5 */
+-		.disable = 200,		/* T6 */
+-		.unprepare = 10,	/* T3+T7 */
+-	},
+-	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
+-	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
+-	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+-};
+-
+ static const struct drm_display_mode innolux_n156bge_l21_mode = {
+ 	.clock = 69300,
+ 	.hdisplay = 1366,
+@@ -5036,6 +5165,9 @@ static const struct of_device_id platform_of_match[] = {
+ 	}, {
+ 		.compatible = "auo,g101evn010",
+ 		.data = &auo_g101evn010,
++	}, {
++		.compatible = "auo,g101ean02",
++		.data = &auo_g101ean02,
+ 	}, {
+ 		.compatible = "auo,g104sn02",
+ 		.data = &auo_g104sn02,
+@@ -5228,6 +5360,12 @@ static const struct of_device_id platform_of_match[] = {
+ 	}, {
+ 		.compatible = "innolux,g101ice-l01",
+ 		.data = &innolux_g101ice_l01
++	}, {
++		.compatible = "innolux,g121ice-l02",
++		.data = &innolux_g121ice_l02
++	}, {
++		.compatible = "innolux,g215hcj-l01",
++		.data = &innolux_g215hcj_l01
+ 	}, {
+ 		.compatible = "innolux,g121i1-l01",
+ 		.data = &innolux_g121i1_l01

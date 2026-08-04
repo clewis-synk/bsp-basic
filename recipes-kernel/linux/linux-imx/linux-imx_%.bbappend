@@ -2,6 +2,7 @@
 
 # Explicitly use ${THISDIR} directly to avoid path duplication
 FILESEXTRAPATHS:prepend := "${THISDIR}:${THISDIR}/device-trees:${THISDIR}/device-trees/wp6000:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:${THISDIR}/${PN}/device-trees:"
 
 
 
@@ -37,7 +38,7 @@ SRC_URI:append = " \
     file://wp6000/0012-proximity-sensor-fix-wrynose.patch \
     file://wp6000/0015-retry-mechanism-to-check-vcnl4200-sensor-wrynose.patch \
     file://wp6000/1001-Makefile-adding-wp6000-targets.patch \
-    file://wp6000/1002-updates-for-lvds-timings-wrynose.patch \
+    file://wp6000/perfect-1002.patch \
     file://wp6000/1003-adjust-rtl8211f-led-behavior-for-wp6000-wrynose.patch \
 "
 #    wp6000/0001-feat-add-usb-test-pattern-function.patch 
@@ -50,10 +51,5 @@ SRC_URI:append = " \
 #    wp6000/1002-panel-simple.c-updates-for-wp6000-lvds-timings.patch 
 #    wp6000/1003-adjust-realtek-rtl8211f-led-config-to-match-phy.patch 
 #rs485-wp6000-wrynose.patch
-SRC_URI:append = " file://manual-wrynose-rs485-support-for-wp6000.patch \
-    file://0001-fix-duplicate-innolux-panel-definition.patch \
-    file://0002-add-custom-imx8mp-scm183-device-tree.patch \
-    file://0003-add-wp6000-device-trees.patch \
-    file://0004-add-wp6000-dtsi-files.patch \
-"
+SRC_URI:append = " file://manual-wrynose-rs485-support-for-wp6000.patch"
 

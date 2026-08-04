@@ -1,17 +1,17 @@
-From b69c91b69c45a3c7b5e81369bb06e12eae0bfa99 Mon Sep 17 00:00:00 2001
-From: OpenEmbedded <clewis@sukup.com>
-Date: Mon, 3 Aug 2026 18:01:40 +0000
-Subject: [PATCH] updates for lvds timings wrynose
+From 9e3673a7766fdd61af3340eeb20fa93b93fcc513 Mon Sep 17 00:00:00 2001
+From: George Kelly <gkelly@phoenixcontact.com>
+Date: Tue, 30 Jul 2024 16:10:29 -0400
+Subject: [PATCH 2/3] panel-simple.c updates for wp6000 lvds timings
 
 ---
- drivers/gpu/drm/panel/panel-simple.c | 222 ++++++++++++++++++++++-----
- 1 file changed, 180 insertions(+), 42 deletions(-)
+ drivers/gpu/drm/panel/panel-simple.c | 253 +++++++++++++++++++--------
+ 1 file changed, 180 insertions(+), 73 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-simple.c b/drivers/gpu/drm/panel/panel-simple.c
-index d1651e875fec..016a7a5de15c 100644
+index f2114eb22b5f..25da695bdaf5 100644
 --- a/drivers/gpu/drm/panel/panel-simple.c
 +++ b/drivers/gpu/drm/panel/panel-simple.c
-@@ -1087,6 +1087,36 @@ static const struct panel_desc auo_g101evn010 = {
+@@ -1003,6 +1003,36 @@ static const struct panel_desc auo_g101evn010 = {
  	.connector_type = DRM_MODE_CONNECTOR_LVDS,
  };
  
@@ -48,7 +48,7 @@ index d1651e875fec..016a7a5de15c 100644
  static const struct drm_display_mode auo_g104sn02_mode = {
  	.clock = 40000,
  	.hdisplay = 800,
-@@ -1265,12 +1295,13 @@ static const struct panel_desc auo_g185han01 = {
+@@ -1126,12 +1156,13 @@ static const struct panel_desc auo_g185han01 = {
  		.height = 230,
  	},
  	.delay = {
@@ -65,7 +65,7 @@ index d1651e875fec..016a7a5de15c 100644
  	.connector_type = DRM_MODE_CONNECTOR_LVDS,
  };
  
-@@ -2583,38 +2614,6 @@ static const struct panel_desc innolux_at070tn92 = {
+@@ -2234,38 +2265,6 @@ static const struct panel_desc innolux_at070tn92 = {
  	.bus_format = MEDIA_BUS_FMT_RGB888_1X24,
  };
  
@@ -104,7 +104,7 @@ index d1651e875fec..016a7a5de15c 100644
  static const struct display_timing innolux_g070y2_l01_timing = {
  	.pixelclock = { 28000000, 29500000, 32000000 },
  	.hactive = { 800, 800, 800 },
-@@ -2704,16 +2703,48 @@ static const struct panel_desc innolux_g070y2_t02 = {
+@@ -2323,16 +2322,48 @@ static const struct panel_desc innolux_g070y2_t02 = {
  	.connector_type = DRM_MODE_CONNECTOR_DPI,
  };
  
@@ -159,7 +159,7 @@ index d1651e875fec..016a7a5de15c 100644
  	.flags = DISPLAY_FLAGS_DE_HIGH,
  };
  
-@@ -2726,8 +2757,106 @@ static const struct panel_desc innolux_g101ice_l01 = {
+@@ -2345,8 +2376,106 @@ static const struct panel_desc innolux_g101ice_l01 = {
  		.height = 135,
  	},
  	.delay = {
@@ -228,10 +228,10 @@ index d1651e875fec..016a7a5de15c 100644
 +		.height = 193,
 +	},
 +	.delay = {
-+		.prepare = 1,  //prepare +10
-+		.enable = 450,
-+		.disable = 200,
-+		.unprepare = 10,
++		.prepare = 40,  //prepare +10
++		.enable = 520,
++		.disable = 150,
++		.unprepare = 500,
 +	},
 +	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
 +	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
@@ -267,7 +267,45 @@ index d1651e875fec..016a7a5de15c 100644
  	},
  	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
  	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
-@@ -5036,6 +5165,9 @@ static const struct of_device_id platform_of_match[] = {
+@@ -2409,37 +2538,6 @@ static const struct panel_desc innolux_g121x1_l03 = {
+ 	},
+ };
+ 
+-static const struct display_timing innolux_g156hce_l01_timings = {
+-	.pixelclock = { 120000000, 141860000, 150000000 },
+-	.hactive = { 1920, 1920, 1920 },
+-	.hfront_porch = { 80, 90, 100 },
+-	.hback_porch = { 80, 90, 100 },
+-	.hsync_len = { 20, 30, 30 },
+-	.vactive = { 1080, 1080, 1080 },
+-	.vfront_porch = { 3, 10, 20 },
+-	.vback_porch = { 3, 10, 20 },
+-	.vsync_len = { 4, 10, 10 },
+-};
+-
+-static const struct panel_desc innolux_g156hce_l01 = {
+-	.timings = &innolux_g156hce_l01_timings,
+-	.num_timings = 1,
+-	.bpc = 8,
+-	.size = {
+-		.width = 344,
+-		.height = 194,
+-	},
+-	.delay = {
+-		.prepare = 1,		/* T1+T2 */
+-		.enable = 450,		/* T5 */
+-		.disable = 200,		/* T6 */
+-		.unprepare = 10,	/* T3+T7 */
+-	},
+-	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
+-	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
+-	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+-};
+-
+ static const struct drm_display_mode innolux_n156bge_l21_mode = {
+ 	.clock = 69300,
+ 	.hdisplay = 1366,
+@@ -4216,6 +4314,9 @@ static const struct of_device_id platform_of_match[] = {
  	}, {
  		.compatible = "auo,g101evn010",
  		.data = &auo_g101evn010,
@@ -277,7 +315,7 @@ index d1651e875fec..016a7a5de15c 100644
  	}, {
  		.compatible = "auo,g104sn02",
  		.data = &auo_g104sn02,
-@@ -5228,6 +5360,12 @@ static const struct of_device_id platform_of_match[] = {
+@@ -4375,6 +4476,12 @@ static const struct of_device_id platform_of_match[] = {
  	}, {
  		.compatible = "innolux,g101ice-l01",
  		.data = &innolux_g101ice_l01
@@ -291,5 +329,5 @@ index d1651e875fec..016a7a5de15c 100644
  		.compatible = "innolux,g121i1-l01",
  		.data = &innolux_g121i1_l01
 -- 
-2.53.0
+2.45.2
 
