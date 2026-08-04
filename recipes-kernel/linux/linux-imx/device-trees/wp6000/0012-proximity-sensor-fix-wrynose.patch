@@ -1,0 +1,58 @@
+From 3db009cb30a88647f56a9e54a92392331d21542c Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Mon, 3 Aug 2026 19:09:03 +0000
+Subject: [PATCH] proximity sensor fix wrynose
+
+---
+ drivers/iio/light/vcnl4000.c | 18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/iio/light/vcnl4000.c b/drivers/iio/light/vcnl4000.c
+index 4dbb2294a843..573e4771f591 100644
+--- a/drivers/iio/light/vcnl4000.c
++++ b/drivers/iio/light/vcnl4000.c
+@@ -90,9 +90,11 @@
+ #define VCNL4040_PS_CONF1_PS_SHUTDOWN	BIT(0)
+ #define VCNL4040_PS_CONF2_PS_IT	GENMASK(3, 1) /* Proximity integration time */
+ #define VCNL4040_CONF1_PS_PERS	GENMASK(5, 4) /* Proximity interrupt persistence setting */
++#define VCNL4040_PS_CONF1_PS_DUTY	GENMASK(7, 6) /* Proximity IRED on / off duty ratio setting */
+ #define VCNL4040_PS_CONF2_PS_HD		BIT(11)	/* Proximity high definition */
+ #define VCNL4040_PS_CONF2_PS_INT	GENMASK(9, 8) /* Proximity interrupt mode */
+ #define VCNL4040_PS_CONF3_MPS		GENMASK(6, 5) /* Proximity multi pulse number */
++#define VCNL4040_PS_CONF3_PS_SMART_PERS	BIT(4) /* Proximity sensor smart persistence */
+ #define VCNL4040_PS_MS_LED_I		GENMASK(10, 8) /* Proximity current */
+ #define VCNL4040_PS_IF_AWAY		BIT(8) /* Proximity event cross low threshold */
+ #define VCNL4040_PS_IF_CLOSE		BIT(9) /* Proximity event cross high threshold */
+@@ -387,6 +389,20 @@ static int vcnl4200_init(struct vcnl4000_data *data)
+ 		data->vcnl4200_al.sampling_rate = ktime_set(0, 60000 * 1000);
+ 		/* Default wait time is 4.8ms, add 20% tolerance. */
+ 		data->vcnl4200_ps.sampling_rate = ktime_set(0, 5760 * 1000);
++		/* Default set ps_duty to 1/320 and ps_pers to 4 */
++		ret = i2c_smbus_read_word_data(data->client, VCNL4200_PS_CONF1);
++		ret = (ret & ~VCNL4040_CONF1_PS_PERS) | FIELD_PREP(VCNL4040_CONF1_PS_PERS, 3);
++		ret = (ret & ~VCNL4040_PS_CONF1_PS_DUTY) | FIELD_PREP(VCNL4040_PS_CONF1_PS_DUTY, 1);
++		ret = i2c_smbus_write_byte_data(data->client, VCNL4200_PS_CONF1, ret);
++		if (ret < 0)
++			return ret;
++		/* Default enable smart persistence and set 8 multi pulses */
++		ret = i2c_smbus_read_word_data(data->client, VCNL4200_PS_CONF3);
++		ret |= VCNL4040_PS_CONF3_PS_SMART_PERS;
++		ret = (ret & ~VCNL4040_PS_CONF3_MPS) | FIELD_PREP(VCNL4040_PS_CONF3_MPS, 3);
++		ret = i2c_smbus_write_byte_data(data->client, VCNL4200_PS_CONF3, ret);
++		if (ret < 0)
++			return ret;
+ 		break;
+ 	case VCNL4040_PROD_ID:
+ 		/* Default wait time is 80ms, add 20% tolerance. */
+@@ -1547,7 +1563,7 @@ static int vcnl4040_write_event_config(struct iio_dev *indio_dev,
+ 
+ out:
+ 	mutex_unlock(&data->vcnl4000_lock);
+-
++	data->chip_spec->set_power_state(data, (bool)(data->als_int | data->ps_int));
+ 	return ret;
+ }
+ 
+-- 
+2.53.0
+

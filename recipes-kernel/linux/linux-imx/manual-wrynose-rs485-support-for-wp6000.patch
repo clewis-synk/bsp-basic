@@ -1,0 +1,146 @@
+From f37a4a3ae1f27bba27a233f0c14ef904cacdadda Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Tue, 4 Aug 2026 14:52:09 +0000
+Subject: [PATCH] manual wrynose rs485 support for wp6000
+
+---
+ drivers/tty/serial/imx.c         | 13 +++++++++
+ drivers/tty/serial/serial_core.c | 49 ++++++++++++++++++++++++++++++++
+ 2 files changed, 62 insertions(+)
+
+diff --git a/drivers/tty/serial/imx.c b/drivers/tty/serial/imx.c
+index 611e338a6c1f..92864dc784cf 100644
+--- a/drivers/tty/serial/imx.c
++++ b/drivers/tty/serial/imx.c
+@@ -8,6 +8,12 @@
+  * Copyright (C) 2004 Pengutronix
+  */
+ 
++/******************************************************************************
++*
++*  Copyright © 2026 Phoenix Contact GmbH & Co. KG                                
++*                                                                           
++*****************************************************************************/
++
+ #include <linux/circ_buf.h>
+ #include <linux/module.h>
+ #include <linux/ioport.h>
+@@ -2345,6 +2351,8 @@ static int imx_uart_probe(struct platform_device *pdev)
+ 	u32 ucr1, ucr2, uts;
+ 	struct resource *res;
+ 	int txirq, rxirq, rtsirq;
++	/* special for PxC WP 6000 */
++	int rs485 = of_property_read_bool(np, "linux,rs485-enabled-at-boot-time");
+ 
+ 	sport = devm_kzalloc(&pdev->dev, sizeof(*sport), GFP_KERNEL);
+ 	if (!sport)
+@@ -2407,6 +2415,11 @@ static int imx_uart_probe(struct platform_device *pdev)
+ 	/* RTS is required to control the RS485 transmitter */
+ 	if (sport->have_rtscts || sport->have_rtsgpio)
+ 		sport->port.rs485_supported = imx_rs485_supported;
++	/* special for PxC WP 6000 */
++	if (rs485) {
++		sport->port.rs485_supported = imx_rs485_supported;
++	}
++
+ 	sport->port.flags = UPF_BOOT_AUTOCONF;
+ 	timer_setup(&sport->timer, imx_uart_timeout, 0);
+ 
+diff --git a/drivers/tty/serial/serial_core.c b/drivers/tty/serial/serial_core.c
+index ca72454b3eb0..0ba4bbbd29e7 100644
+--- a/drivers/tty/serial/serial_core.c
++++ b/drivers/tty/serial/serial_core.c
+@@ -7,6 +7,12 @@
+  *  Copyright 1999 ARM Limited
+  *  Copyright (C) 2000-2001 Deep Blue Solutions Ltd.
+  */
++
++/******************************************************************************
++ *
++ *  Copyright © 2026 Phoenix Contact GmbH & Co. KG                                
++ *                                                                           
++ *****************************************************************************/
+ #include <linux/module.h>
+ #include <linux/tty.h>
+ #include <linux/tty_flip.h>
+@@ -3070,6 +3076,7 @@ static int serial_core_add_one_port(struct uart_driver *drv, struct uart_port *u
+ 	struct tty_port *port;
+ 	struct device *tty_dev;
+ 	int num_groups;
++	int ret;
+ 
+ 	if (uport->line >= drv->nr)
+ 		return -EINVAL;
+@@ -3140,6 +3147,26 @@ static int serial_core_add_one_port(struct uart_driver *drv, struct uart_port *u
+ 			uport->tty_groups);
+ 	if (!IS_ERR(tty_dev)) {
+ 		device_set_wakeup_capable(tty_dev, 1);
++		/* special for PxC WP 6000 */
++		if (uport->rs485_term_gpio) {
++			ret = gpiod_export_link(tty_dev, "termination_resistor", uport->rs485_term_gpio);
++			if (ret) {
++				dev_err(tty_dev, "Cannot link termination_resistor\n");
++				tty_port_unregister_device(port, drv->tty_driver, uport->line);
++				return ret;
++			}
++		}
++		if (uport->rs485_rx_during_tx_gpio) {
++			ret = gpiod_export_link(tty_dev, "full_duplex", uport->rs485_rx_during_tx_gpio);
++			if (ret) {
++				dev_err(tty_dev, "Cannot link full_duplex\n");
++				if (uport->rs485_term_gpio) {
++					sysfs_remove_link(&tty_dev->kobj, "termination_resistor");
++				}
++				tty_port_unregister_device(port, drv->tty_driver, uport->line);
++				return ret;
++			}
++		}
+ 	} else {
+ 		uport->flags |= UPF_DEAD;
+ 		dev_err(uport->dev, "Cannot register tty device on line %u\n",
+@@ -3179,6 +3206,18 @@ static void serial_core_remove_one_port(struct uart_driver *drv,
+ 	}
+ 	mutex_unlock(&port->mutex);
+ 
++	/* special for PxC WP 6000 */
++	if (uport->rs485_rx_during_tx_gpio) {
++		/* TODO:  how find tty_dev?
++		sysfs_remove_link(&tty_dev->kobj, "full_duplex");
++		*/
++	}
++	if (uport->rs485_term_gpio) {
++		/* TODO:  how find tty_dev?
++		sysfs_remove_link(&tty_dev->kobj, "termination_resistor");
++		*/
++	}
++
+ 	/*
+ 	 * Remove the devices from the tty layer
+ 	 */
+@@ -3588,6 +3627,11 @@ int uart_get_rs485_mode(struct uart_port *port)
+ 	port->rs485_term_gpio = desc;
+ 	if (port->rs485_term_gpio)
+ 		port->rs485_supported.flags |= SER_RS485_TERMINATE_BUS;
++	/* special for PxC WP 6000 */
++	ret = gpiod_export(desc, false);
++	if (ret) {
++		dev_err(dev, "%s:%d:  export rs485-term-gpios error:  %d\n", __func__, __LINE__, ret);
++	}
+ 
+ 	dflags = (rs485conf->flags & SER_RS485_RX_DURING_TX) ?
+ 		 GPIOD_OUT_HIGH : GPIOD_OUT_LOW;
+@@ -3597,6 +3641,11 @@ int uart_get_rs485_mode(struct uart_port *port)
+ 	port->rs485_rx_during_tx_gpio = desc;
+ 	if (port->rs485_rx_during_tx_gpio)
+ 		port->rs485_supported.flags |= SER_RS485_RX_DURING_TX;
++	/* special for PxC WP 6000 */
++	ret = gpiod_export(desc, false);
++	if (ret) {
++		dev_err(dev, "%s:%d:  export rs485-rx-during-tx-gpios error:  %d\n", __func__, __LINE__, ret);
++	}
+ 
+ 	return 0;
+ }
+-- 
+2.53.0
+

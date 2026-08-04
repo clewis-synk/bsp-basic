@@ -105,3 +105,13 @@ EOF
 
 SRC_URI += "file://0001-fix-incorporate-native-lpddr4-timing-sheets-into-scm.patch"
 
+# Forcefully strip LTO optimization flags out of the compilation environment
+OECMAKE_C_FLAGS:remove = "-flto"
+OECMAKE_CXX_FLAGS:remove = "-flto"
+OECMAKE_LDFLAGS:remove = "-flto"
+
+# # Force U-Boot's internal make config variables to ignore LTO entirely
+# EXTRA_OEMAKE:append = " CONFIG_LTO=n NO_LTO=1"
+
+# # Completely override and nullify any inherited LTO flag variables
+# UBOOT_LTO = "0"

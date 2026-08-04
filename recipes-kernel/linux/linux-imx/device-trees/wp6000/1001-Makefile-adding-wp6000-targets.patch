@@ -1,0 +1,27 @@
+From 3e935772e525dc6a086960d0715c6c7b26ad3ca0 Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Mon, 3 Aug 2026 16:58:06 +0000
+Subject: [PATCH] Makefile adding wp6000 targets
+
+---
+ arch/arm64/boot/dts/freescale/Makefile | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/freescale/Makefile b/arch/arm64/boot/dts/freescale/Makefile
+index bb6bc733c7e5..4b8612b13937 100644
+--- a/arch/arm64/boot/dts/freescale/Makefile
++++ b/arch/arm64/boot/dts/freescale/Makefile
+@@ -435,6 +435,10 @@ dtb-$(CONFIG_ARCH_MXC) += imx8mp-evk-revb4-ndm.dtb
+ dtb-$(CONFIG_ARCH_MXC) += imx8mp-evk-revb4-sof-wm8962.dtb
+ dtb-$(CONFIG_ARCH_MXC) += imx8mp-evk-revb4-rpmsg.dtb
+ dtb-$(CONFIG_ARCH_MXC) += imx8mp-evk-revb4-rm692c9.dtb
++dtb-$(CONFIG_ARCH_MXC) += imx8mp-scm183.dtb imx8mp-scm183-scb122.dtb imx8mp-scm183-mfgtool.dtb \
++			  imx8mp-wp6070.dtb imx8mp-wp6101.dtb imx8mp-wp6121.dtb imx8mp-wp6156.dtb imx8mp-wp6185.dtb imx8mp-wp6215.dtb \
++			  imx8mp-wp6070r.dtb imx8mp-wp6101r.dtb imx8mp-wp6121r.dtb imx8mp-wp6156r.dtb
++
+ 
+ dtb-$(CONFIG_ARCH_MXC) += imx8mp-frdm.dtb
+ dtb-$(CONFIG_ARCH_MXC) += imx8mp-frdm-ap1302-dual.dtb
+-- 
+2.53.0
+

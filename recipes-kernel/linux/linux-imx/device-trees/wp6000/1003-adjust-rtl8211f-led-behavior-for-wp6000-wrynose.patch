@@ -1,0 +1,53 @@
+From d839888c8e567984d038bfd0ded31b7b17b83a63 Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Mon, 3 Aug 2026 18:31:03 +0000
+Subject: [PATCH] adjust rtl8211f led behavior for wp6000 wrynose
+
+---
+ drivers/net/phy/realtek/realtek_main.c | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/phy/realtek/realtek_main.c b/drivers/net/phy/realtek/realtek_main.c
+index 7c3d277efaf0..06d40b272766 100644
+--- a/drivers/net/phy/realtek/realtek_main.c
++++ b/drivers/net/phy/realtek/realtek_main.c
+@@ -169,6 +169,9 @@
+ /* RTL8211E and RTL8211F support up to three LEDs */
+ #define RTL8211x_LED_COUNT			3
+ 
++/* page 0xd04, register 0x10 */
++#define RTL8211F_LCR				0x10
++
+ MODULE_DESCRIPTION("Realtek PHY driver");
+ MODULE_AUTHOR("Johnson Leung");
+ MODULE_LICENSE("GPL");
+@@ -761,7 +764,8 @@ static int rtl8211f_suspend(struct phy_device *phydev)
+ static int rtl821x_resume(struct phy_device *phydev)
+ {
+ 	struct rtl821x_priv *priv = phydev->priv;
+-	int ret;
++	struct device *dev = &phydev->mdio.dev;
++	int ret, led_conf;
+ 
+ 	if (!phydev->wol_enabled)
+ 		clk_prepare_enable(priv->clk);
+@@ -770,6 +774,16 @@ static int rtl821x_resume(struct phy_device *phydev)
+ 	if (ret < 0)
+ 		return ret;
+ 
++	/* special for PxC WP 6000: adjust RTL8211F LED behavior */
++	ret = of_property_read_u32(dev->of_node, "realtek,led-conf", &led_conf);
++	if (ret < 0) {
++		dev_err(dev, "led config not specified or invalid\n");
++	} else {
++		ret = phy_write_paged(phydev, 0xd04, RTL8211F_LCR, led_conf);
++		if (ret < 0)
++			dev_err(dev, "led config set failed\n");
++	}
++
+ 	msleep(20);
+ 
+ 	return 0;
+-- 
+2.53.0
+

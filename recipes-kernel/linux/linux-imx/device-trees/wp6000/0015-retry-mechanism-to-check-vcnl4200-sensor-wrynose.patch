@@ -1,0 +1,41 @@
+From 752157cba817d2a11c01224b3c66872b6b62a964 Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Mon, 3 Aug 2026 19:14:11 +0000
+Subject: [PATCH] retry mechanism to check vcnl4200 sensor wrynose
+
+---
+ drivers/iio/light/vcnl4000.c | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/iio/light/vcnl4000.c b/drivers/iio/light/vcnl4000.c
+index 573e4771f591..6c7f0cc424d0 100644
+--- a/drivers/iio/light/vcnl4000.c
++++ b/drivers/iio/light/vcnl4000.c
+@@ -355,12 +355,22 @@ static int vcnl4200_set_power_state(struct vcnl4000_data *data, bool on)
+ 
+ static int vcnl4200_init(struct vcnl4000_data *data)
+ {
++	int tries = 5;
+ 	int ret, id;
+ 	u16 regval;
+ 
+-	ret = i2c_smbus_read_word_data(data->client, VCNL4200_DEV_ID);
+-	if (ret < 0)
++	while (tries--) {
++		ret = i2c_smbus_read_word_data(data->client, VCNL4200_DEV_ID);
++		if (ret < 0)
++			printk("%s retry to read vcnl4200, ret:%d...\n", __func__, ret);
++		else
++			break;
++	}
++
++	if (tries < 0) {
++		dev_err(&data->client->dev, "vcnl4200 no ack\n");
+ 		return ret;
++	}
+ 
+ 	id = ret & 0xff;
+ 
+-- 
+2.53.0
+

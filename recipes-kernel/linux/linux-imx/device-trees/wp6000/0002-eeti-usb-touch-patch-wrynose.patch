@@ -1,0 +1,42 @@
+From 27690f2e25ab273bd8c18e5ee8bdf45f2d6a39a9 Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Mon, 3 Aug 2026 18:43:10 +0000
+Subject: [PATCH] eeti usb touch patch wrynose
+
+---
+ drivers/input/evdev.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/drivers/input/evdev.c b/drivers/input/evdev.c
+index 90ff6be85cf4..674cef030ff3 100644
+--- a/drivers/input/evdev.c
++++ b/drivers/input/evdev.c
+@@ -1407,6 +1407,17 @@ static void evdev_disconnect(struct input_handle *handle)
+ 	put_device(&evdev->dev);
+ }
+ 
++static bool evdev_match(struct input_handler *handler, struct input_dev *dev)
++{
++	/* Avoid EETI USB touchscreens */
++	#define VID_EETI 0x0EEF
++
++	if ((BUS_USB == dev->id.bustype) && (VID_EETI == dev->id.vendor))
++		return false;
++	return true;
++}
++
++
+ static const struct input_device_id evdev_ids[] = {
+ 	{
+ 		/* Matches all devices */
+@@ -1421,6 +1432,7 @@ MODULE_DEVICE_TABLE(input, evdev_ids);
+ static struct input_handler evdev_handler = {
+ 	.events		= evdev_events,
+ 	.connect	= evdev_connect,
++	.match		= evdev_match,
+ 	.disconnect	= evdev_disconnect,
+ 	.legacy_minors	= true,
+ 	.minor		= EVDEV_MINOR_BASE,
+-- 
+2.53.0
+

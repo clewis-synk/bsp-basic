@@ -1,0 +1,39 @@
+From 1780616a6dbd650e4cba2f411e8ad255274ed28c Mon Sep 17 00:00:00 2001
+From: OpenEmbedded <clewis@sukup.com>
+Date: Tue, 4 Aug 2026 07:45:50 -0500
+Subject: [PATCH] fix duplicate innolux panel definition
+
+---
+ drivers/gpu/drm/panel/panel-simple.c | 19 -------------------
+ 1 file changed, 19 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-simple.c b/drivers/gpu/drm/panel/panel-simple.c
+index 016a7a5de15c..6b8b0adbade3 100644
+--- a/drivers/gpu/drm/panel/panel-simple.c
++++ b/drivers/gpu/drm/panel/panel-simple.c
+@@ -2952,25 +2952,6 @@ static const struct display_timing innolux_g156hce_l01_timings = {
+ 	.vsync_len = { 4, 10, 10 },
+ };
+ 
+-static const struct panel_desc innolux_g156hce_l01 = {
+-	.timings = &innolux_g156hce_l01_timings,
+-	.num_timings = 1,
+-	.bpc = 8,
+-	.size = {
+-		.width = 344,
+-		.height = 194,
+-	},
+-	.delay = {
+-		.prepare = 1,		/* T1+T2 */
+-		.enable = 450,		/* T5 */
+-		.disable = 200,		/* T6 */
+-		.unprepare = 10,	/* T3+T7 */
+-	},
+-	.bus_format = MEDIA_BUS_FMT_RGB888_1X7X4_SPWG,
+-	.bus_flags = DRM_BUS_FLAG_DE_HIGH,
+-	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+-};
+-
+ static const struct drm_display_mode innolux_n156bge_l21_mode = {
+ 	.clock = 69300,
+ 	.hdisplay = 1366,
