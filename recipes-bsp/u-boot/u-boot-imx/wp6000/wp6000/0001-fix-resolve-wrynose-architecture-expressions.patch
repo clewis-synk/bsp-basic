@@ -6,10 +6,9 @@ Subject: [PATCH] fix: resolve wrynose architecture expressions
 ---
  arch/arm/cpu/armv8/Makefile     |   3 +
  arch/arm/lib/crt0_64.S          |  14 +++
- arch/arm/mach-imx/imx8m/Kconfig |  20 +++
  arch/arm/mach-imx/imx_bootaux.c |  13 ++
  include/configs/imx8mp_scm183.h | 209 ++++++++++++++++++++++++++++++++
- 5 files changed, 259 insertions(+)
+ 4 files changed, 239 insertions(+)
  create mode 100755 include/configs/imx8mp_scm183.h
 
 diff --git a/arch/arm/cpu/armv8/Makefile b/arch/arm/cpu/armv8/Makefile
@@ -48,48 +47,7 @@ index 3e7627aa389..c4a1e67e3d9 100644
  /*
   * This file handles the target-independent stages of the U-Boot
   * start-up where a C runtime environment is needed. Its entry point
-diff --git a/arch/arm/mach-imx/imx8m/Kconfig b/arch/arm/mach-imx/imx8m/Kconfig
-index 5d86ee22d12..7d5eb31c036 100644
---- a/arch/arm/mach-imx/imx8m/Kconfig
-+++ b/arch/arm/mach-imx/imx8m/Kconfig
-@@ -44,6 +44,7 @@ config SYS_HAS_ARMV8_SECURE_BASE
- 
- config IMX8M_OPTEE_LOAD_ADDR
- 	hex "Load address of OPTEE image"
-+	default 0x56000000
- 	default 0xbe000000 if IMX8MM
- 	default 0xbe000000 if IMX8MN
- 	default 0x56000000 if IMX8MP
-@@ -83,6 +84,13 @@ choice
- 	prompt "NXP i.MX8M board select"
- 	optional
- 
-+config TARGET_IMX8MP_SCM183
-+	bool "Support SCM183 / WP6000 Board"
-+	select IMX8MP
-+	select ARMV8_MULTIENTRY
-+	imply PHYS_SDRAM_SIZE
-+	imply CFG_SYS_SDRAM_BASE
-+
- config TARGET_IMX8MQ_CM
- 	bool "Ronetix iMX8MQ-CM SoM"
- 	select IMX8MQ
-@@ -608,3 +616,15 @@ source "board/toradex/verdin-imx8mm/Kconfig"
- source "board/toradex/verdin-imx8mp/Kconfig"
- 
- endif
-+
-+if TARGET_IMX8MP_SCM183
-+
-+config SYS_BOARD
-+	default "imx8mp_scm183"
-+
-+config SYS_VENDOR
-+	default "freescale"
-+
-+config SYS_CONFIG_NAME
-+	default "imx8mp_scm183"
-+endif
+
 diff --git a/arch/arm/mach-imx/imx_bootaux.c b/arch/arm/mach-imx/imx_bootaux.c
 index 6a78f0a0a70..9e243a76cba 100644
 --- a/arch/arm/mach-imx/imx_bootaux.c
