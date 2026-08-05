@@ -1,0 +1,55 @@
+From 4918fb02c2236eaba14e2f9b4f7f949d0e98f780 Mon Sep 17 00:00:00 2001
+From: claire <clewis@sukup.com>
+Date: Wed, 5 Aug 2026 15:08:12 +0000
+Subject: [PATCH] lpddr4 timing sheets into scm wrynose
+
+---
+ arch/arm/mach-imx/imx8m/Kconfig | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/arch/arm/mach-imx/imx8m/Kconfig b/arch/arm/mach-imx/imx8m/Kconfig
+index 5d86ee22d12..a0713f24060 100644
+--- a/arch/arm/mach-imx/imx8m/Kconfig
++++ b/arch/arm/mach-imx/imx8m/Kconfig
+@@ -44,6 +44,7 @@ config SYS_HAS_ARMV8_SECURE_BASE
+ 
+ config IMX8M_OPTEE_LOAD_ADDR
+ 	hex "Load address of OPTEE image"
++	default 0x56000000
+ 	default 0xbe000000 if IMX8MM
+ 	default 0xbe000000 if IMX8MN
+ 	default 0x56000000 if IMX8MP
+@@ -83,6 +84,14 @@ choice
+ 	prompt "NXP i.MX8M board select"
+ 	optional
+ 
++config TARGET_IMX8MP_SCM183
++	bool "Support SCM183 / WP6000 Board"
++	select IMX8MP
++	select ARMV8_MULTIENTRY
++	select IMX8MP_LPDDR4_EVK
++	imply PHYS_SDRAM_SIZE
++	imply CFG_SYS_SDRAM_BASE
++
+ config TARGET_IMX8MQ_CM
+ 	bool "Ronetix iMX8MQ-CM SoM"
+ 	select IMX8MQ
+@@ -608,3 +617,15 @@ source "board/toradex/verdin-imx8mm/Kconfig"
+ source "board/toradex/verdin-imx8mp/Kconfig"
+ 
+ endif
++
++if TARGET_IMX8MP_SCM183
++
++config SYS_BOARD
++	default "imx8mp_scm183"
++
++config SYS_VENDOR
++	default "freescale"
++
++config SYS_CONFIG_NAME
++	default "imx8mp_scm183"
++endif
+-- 
+2.53.0
+

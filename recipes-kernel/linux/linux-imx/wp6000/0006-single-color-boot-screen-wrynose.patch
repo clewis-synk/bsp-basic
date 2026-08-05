@@ -126,7 +126,7 @@ index 141f15a9a459..37b9c7b9715e 100644
 -		logo = &logo_linux_clut224;
 -#endif
 +	    /* Generic Linux logo */
-+		panel_size = auto_detect_panel_size();
++		int panel_size = auto_detect_panel_size();
 +
 +		if (panel_size == 7)
 +		{
@@ -180,9 +180,9 @@ index 895c60b8402e..6a9a3bc84e4c 100644
  obj-$(CONFIG_LOGO_LINUX_MONO)		+= logo_linux_mono.o
  obj-$(CONFIG_LOGO_LINUX_VGA16)		+= logo_linux_vga16.o
 -obj-$(CONFIG_LOGO_LINUX_CLUT224)	+= logo_linux_clut224.o
-+obj-$(CONFIG_LOGO_LINUX_800X480_CLUT224)	+= logo_linux_800x480_clut224.o
-+obj-$(CONFIG_LOGO_LINUX_1280X800_CLUT224)	+= logo_linux_1280x800_clut224.o
-+obj-$(CONFIG_LOGO_LINUX_1920X1080_CLUT224)	+= logo_linux_1920x1080_clut224.o
++obj-$(CONFIG_LOGO_LINUX_800x480_CLUT224)	+= logo_linux_800x480_clut224.o
++obj-$(CONFIG_LOGO_LINUX_1280x800_CLUT224)	+= logo_linux_1280x800_clut224.o
++obj-$(CONFIG_LOGO_LINUX_1920x1080_CLUT224)	+= logo_linux_1920x1080_clut224.o
  obj-$(CONFIG_LOGO_DEC_CLUT224)		+= logo_dec_clut224.o
  obj-$(CONFIG_LOGO_MAC_CLUT224)		+= logo_mac_clut224.o
  obj-$(CONFIG_LOGO_PARISC_CLUT224)	+= logo_parisc_clut224.o

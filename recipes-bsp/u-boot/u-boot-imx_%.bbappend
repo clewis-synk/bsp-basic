@@ -103,7 +103,7 @@ EOF
     fi
 }
 
-SRC_URI += "file://0001-fix-incorporate-native-lpddr4-timing-sheets-into-scm.patch"
+SRC_URI += "file://0001-lpddr4-timing-sheets-into-scm-wrynose.patch"
 
 # Forcefully strip LTO optimization flags out of the compilation environment
 OECMAKE_C_FLAGS:remove = "-flto"
