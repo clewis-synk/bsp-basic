@@ -15,6 +15,139 @@ Subject: [PATCH] single color boot screen wrynose
  create mode 100755 drivers/video/logo/logo_linux_1920x1080_clut224.ppm
  create mode 100755 drivers/video/logo/logo_linux_800x480_clut224.ppm
 
+diff --git a/drivers/video/logo/logo.c b/drivers/video/logo/logo.c
+index 141f15a9a459..37b9c7b9715e 100644
+--- a/drivers/video/logo/logo.c
++++ b/drivers/video/logo/logo.c
+@@ -13,11 +13,24 @@
+ #include <linux/linux_logo.h>
+ #include <linux/stddef.h>
+ #include <linux/module.h>
++#include <linux/gpio.h>
+ 
+ #ifdef CONFIG_M68K
+ #include <asm/setup.h>
+ #endif
+ 
++#define PANEL_7		0x3
++#define PANEL_10	0x4
++#define PANEL_12	0x5
++#define PANEL_15	0x6
++#define PANEL_18	0x7
++#define PANEL_21	0xe 
++
++#define PANEL_SEL0_PAD	35
++#define PANEL_SEL1_PAD	36
++#define PANEL_SEL2_PAD	133
++#define PANEL_SEL3_PAD	40
++
+ static bool nologo;
+ module_param(nologo, bool, 0);
+ MODULE_PARM_DESC(nologo, "Disables startup logo");
+@@ -37,6 +50,72 @@ static int __init fb_logo_late_init(void)
+ 
+ late_initcall_sync(fb_logo_late_init);
+ 
++static int select_pin_get_value(int gpio)
++{
++	int value = 0, err = 0;
++
++	if(!gpio_is_valid(gpio)) {
++		return -ENXIO;
++	}
++
++	err = gpio_request(gpio, "panel_select");
++
++	if(err) {
++		gpio_free(gpio);
++		return err;
++	}
++
++	err = gpio_direction_input(gpio);
++
++	if(err) {
++		gpio_free(gpio);
++		return err;
++	}
++
++	value = gpio_get_value(gpio);
++
++	gpio_free(gpio);
++
++    return value;		
++}
++
++static int auto_detect_panel_size(void)
++{
++	int psel_0 = 0, psel_1 = 0, psel_2 = 0, psel_3 = 0;
++	int panel_size = 0, index = 0;
++
++	psel_0 = select_pin_get_value(PANEL_SEL0_PAD);
++	psel_1 = select_pin_get_value(PANEL_SEL1_PAD);
++	psel_2 = select_pin_get_value(PANEL_SEL2_PAD);
++	psel_3 = select_pin_get_value(PANEL_SEL3_PAD);
++
++	switch (index | (psel_0 << 0) | (psel_1 << 1) | (psel_2 << 2) | (psel_3 << 3)) {
++		case PANEL_7:
++			panel_size = 7;
++			break;
++		case PANEL_10:
++			panel_size = 10;
++			break;
++		case PANEL_12:
++			panel_size = 12;
++			break;
++		case PANEL_15:
++			panel_size = 15;
++			break;
++		case PANEL_18:
++			panel_size = 18;
++			break;
++		case PANEL_21:
++			panel_size = 21;
++			break;
++		default:
++			printk("%s: Can't detect panel size: %d\n", __func__,panel_size);
++	}
++
++	return panel_size;
++}
++
++
+ /* logo's are marked __initdata. Use __ref to tell
+  * modpost that it is intended that this function uses data
+  * marked __initdata.
+@@ -71,10 +150,25 @@ const struct linux_logo * __ref fb_find_logo(int depth)
+ 	}
+ 	
+ 	if (depth >= 8) {
+-#ifdef CONFIG_LOGO_LINUX_CLUT224
+-		/* Generic Linux logo */
+-		logo = &logo_linux_clut224;
+-#endif
++	    /* Generic Linux logo */
++		panel_size = auto_detect_panel_size();
++
++		if (panel_size == 7)
++		{
++			logo = &logo_linux_800x480_clut224;
++		}
++		else if (panel_size == 10 || panel_size == 12)
++		{
++			logo = &logo_linux_1280x800_clut224;
++		}
++		else if (panel_size == 15 || panel_size == 18 || panel_size == 21)
++		{
++			logo = &logo_linux_1920x1080_clut224;
++		}
++		else
++		{
++			return NULL;
++		}
+ #ifdef CONFIG_LOGO_DEC_CLUT224
+ 		/* DEC Linux logo on MIPS/MIPS64 or ALPHA */
+ 		logo = &logo_dec_clut224;
+
 diff --git a/drivers/video/logo/Kconfig b/drivers/video/logo/Kconfig
 index ce6bb753522d..08d3191258c5 100644
 --- a/drivers/video/logo/Kconfig
@@ -25,15 +158,15 @@ index ce6bb753522d..08d3191258c5 100644
  
 -config LOGO_LINUX_CLUT224
 -	bool "Standard 224-color Linux logo"
-+config LOGO_LINUX_800X480_CLUT224
++config LOGO_LINUX_800x480_CLUT224
 +	bool "Standard 224-color 800x480 Linux logo"
 +	default y
 +
-+config LOGO_LINUX_1280X800_CLUT224
++config LOGO_LINUX_1280x800_CLUT224
 +	bool "Standard 224-color 1280x800 Linux logo"
 +	default y
 +
-+config LOGO_LINUX_1920X1080_CLUT224
++config LOGO_LINUX_1920x1080_CLUT224
 +	bool "Standard 224-color 1920x1080 Linux logo"
  	default y
  

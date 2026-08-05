@@ -3,6 +3,7 @@
 # Explicitly use ${THISDIR} directly to avoid path duplication
 FILESEXTRAPATHS:prepend := "${THISDIR}:${THISDIR}/device-trees:${THISDIR}/device-trees/wp6000:"
 FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:${THISDIR}/${PN}/device-trees:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:${THISDIR}/${PN}/wp6000:${THISDIR}/${PN}/device-trees:"
 
 
 
@@ -37,9 +38,10 @@ SRC_URI:append = " \
     file://wp6000/0007-feat-support-1920-1080-boot-logo.patch \
     file://wp6000/0012-proximity-sensor-fix-wrynose.patch \
     file://wp6000/0015-retry-mechanism-to-check-vcnl4200-sensor-wrynose.patch \
-    file://wp6000/1001-Makefile-adding-wp6000-targets.patch \
+    file://wp6000/1001-Makefile-add-wp6000-targets.patch \
     file://wp6000/perfect-1002.patch \
     file://wp6000/1003-adjust-rtl8211f-led-behavior-for-wp6000-wrynose.patch \
+    file://wp6000/0003-wp6000-device-trees.patch \
 "
 #    wp6000/0001-feat-add-usb-test-pattern-function.patch 
 #    wp6000/0002-feat-support-eeti-usb-touch.patch 
